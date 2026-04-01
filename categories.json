@@ -1,0 +1,520 @@
+{
+  "rules": [
+    {
+      "category": "Video Meetings",
+      "process_names": [
+        "Zoom.exe",
+        "CamoApp.exe",
+        "us.zoom.xos.exe"
+      ],
+      "keywords": [
+        "zoom",
+        "meet",
+        "camo studio"
+      ],
+      "patterns": [],
+      "color": "#06b6d4"
+    },
+    {
+      "category": "Personal Email",
+      "keywords": [
+        "lyongraulty@gmail.com",
+        "lyongraulty@yahoo.com"
+      ],
+      "patterns": [],
+      "color": "#f472b6"
+    },
+    {
+      "category": "Work Email",
+      "keywords": [
+        "hello@lyongraulty.com"
+      ],
+      "patterns": [],
+      "color": "#ec4899"
+    },
+    {
+      "category": "ACC Email",
+      "keywords": [
+        "lyon.graulty@austincc.edu"
+      ],
+      "patterns": [],
+      "color": "#f43f5e"
+    },
+    {
+      "category": "Slack",
+      "process_names": [
+        "slack.exe"
+      ],
+      "keywords": [
+        "- slack"
+      ],
+      "patterns": [],
+      "color": "#4ade80"
+    },
+    {
+      "category": "Teams",
+      "process_names": [
+        "ms-teams.exe",
+        "Teams.exe",
+        "msteams.exe"
+      ],
+      "keywords": [
+        "microsoft teams"
+      ],
+      "patterns": [],
+      "color": "#60a5fa"
+    },
+    {
+      "category": "Monday",
+      "keywords": [
+        "monday.com"
+      ],
+      "patterns": [],
+      "color": "#fb923c"
+    },
+    {
+      "category": "LinkedIn",
+      "keywords": [
+        "linkedin"
+      ],
+      "patterns": [],
+      "color": "#3b82f6"
+    },
+    {
+      "category": "Twitter",
+      "keywords": [
+        "home / x",
+        "on x: ",
+        "search / x",
+        ") / x - "
+      ],
+      "patterns": [],
+      "color": "#38bdf8"
+    },
+    {
+      "category": "Calendar",
+      "keywords": [
+        "calendar"
+      ],
+      "patterns": [],
+      "color": "#a78bfa"
+    },
+    {
+      "category": "Banking",
+      "keywords": [
+        "banking",
+        "barclays"
+      ],
+      "patterns": [],
+      "color": "#34d399"
+    },
+    {
+      "category": "Automate",
+      "process_names": [
+        "PAD.Engine.exe",
+        "PowerAutomate.exe"
+      ],
+      "keywords": [
+        "power automate"
+      ],
+      "patterns": [],
+      "color": "#fbbf24"
+    },
+    {
+      "category": "Coding",
+      "process_names": [
+        "Code.exe",
+        "code - insiders.exe",
+        "GithubDesktop.exe",
+        "WindowsTerminal.exe",
+        "wt.exe",
+        "cmd.exe",
+        "powershell.exe",
+        "pwsh.exe",
+        "bash.exe",
+        "wsl.exe"
+      ],
+      "keywords": [
+        "visual studio code",
+        "visual studio",
+        "brackets",
+        ".jsx",
+        ".bin",
+        ".ini",
+        "command prompt",
+        "windows powershell",
+        "github desktop",
+        "apps script",
+        "wsl",
+        "terminal"
+      ],
+      "patterns": [],
+      "color": "#818cf8"
+    },
+    {
+      "category": "After Effects",
+      "process_names": [
+        "AfterFX.exe"
+      ],
+      "keywords": [
+        "after effects",
+        ".aep",
+        "toplevelwindow",
+        "trapcode",
+        "composition settings",
+        "miniflowpopupwindow",
+        "treepopupwindow",
+        "iconflyoutmenu",
+        "pre-compose",
+        "popupwindow",
+        "quick menu",
+        "output frame to:",
+        "output movie to:"
+      ],
+      "patterns": [],
+      "color": "#c084fc"
+    },
+    {
+      "category": "Photoshop",
+      "process_names": [
+        "Photoshop.exe"
+      ],
+      "keywords": [
+        ".psd",
+        "photoshop",
+        "color picker",
+        ".psb"
+      ],
+      "patterns": [],
+      "color": "#38bdf8"
+    },
+    {
+      "category": "Cinema 4D",
+      "process_names": [
+        "Cinema 4D.exe",
+        "c4d.exe"
+      ],
+      "keywords": [
+        ".c4d",
+        "cinema 4d",
+        "node editor",
+        "xpresso editor",
+        "maxon",
+        "octane render",
+        "octane settings",
+        "manage user data"
+      ],
+      "patterns": [],
+      "color": "#f97316"
+    },
+    {
+      "category": "Illustrator",
+      "process_names": [
+        "Illustrator.exe"
+      ],
+      "keywords": [
+        "illustrator",
+        "view container",
+        "mainwindow"
+      ],
+      "patterns": [
+        "\\.ai\\s[-\u2013]",
+        "\\.ai$"
+      ],
+      "color": "#fb923c"
+    },
+    {
+      "category": "Figma",
+      "process_names": [
+        "Figma.exe",
+        "figma_agent.exe"
+      ],
+      "keywords": [
+        "figma"
+      ],
+      "patterns": [],
+      "color": "#a3e635"
+    },
+    {
+      "category": "Unreal Engine",
+      "process_names": [
+        "UnrealEditor.exe",
+        "UE4Editor.exe",
+        "UE5Editor.exe"
+      ],
+      "keywords": [
+        "unreal",
+        "epic games"
+      ],
+      "patterns": [],
+      "color": "#94a3b8"
+    },
+    {
+      "category": "Images",
+      "keywords": [
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".tif",
+        ".tiff",
+        "adobe acrobat",
+        "picture viewer",
+        "foxit",
+        ".pdf"
+      ],
+      "patterns": [],
+      "color": "#f0abfc"
+    },
+    {
+      "category": "FontBase",
+      "keywords": [
+        "fontbase"
+      ],
+      "patterns": [],
+      "color": "#fde68a"
+    },
+    {
+      "category": "AI Images",
+      "keywords": [
+        "sora",
+        "image -",
+        "create -"
+      ],
+      "patterns": [],
+      "color": "#d946ef"
+    },
+    {
+      "category": "Sibelius",
+      "process_names": [
+        "Sibelius.exe",
+        "Sibelius Ultimate.exe",
+        "PhotoScore.exe"
+      ],
+      "keywords": [
+        "sibelius",
+        "photoscore"
+      ],
+      "patterns": [],
+      "color": "#2dd4bf"
+    },
+    {
+      "category": "Ableton",
+      "process_names": [
+        "Ableton Live 12 Suite.exe",
+        "Ableton Live 11 Suite.exe",
+        "Ableton Live 10 Suite.exe",
+        "Ableton Live.exe"
+      ],
+      "keywords": [
+        "ableton"
+      ],
+      "patterns": [],
+      "color": "#facc15"
+    },
+    {
+      "category": "Reaper",
+      "process_names": [
+        "reaper.exe"
+      ],
+      "keywords": [
+        "reaper"
+      ],
+      "patterns": [],
+      "color": "#f87171"
+    },
+    {
+      "category": "Maschine",
+      "process_names": [
+        "Maschine 2.exe",
+        "Maschine.exe"
+      ],
+      "keywords": [
+        "maschine 2"
+      ],
+      "patterns": [],
+      "color": "#fb7185"
+    },
+    {
+      "category": "Video",
+      "process_names": [
+        "Adobe Media Encoder.exe",
+        "vlc.exe",
+        "PremierePro.exe"
+      ],
+      "keywords": [
+        "media encoder",
+        "export settings",
+        "vlc",
+        ".mov",
+        ".mp4",
+        ".avi",
+        "frame.io",
+        "vimeo",
+        "premiere pro"
+      ],
+      "patterns": [],
+      "color": "#e11d48"
+    },
+    {
+      "category": "Music Listening",
+      "process_names": [
+        "Spotify.exe",
+        "iTunes.exe",
+        "AppleMusic.exe",
+        "wmplayer.exe"
+      ],
+      "keywords": [
+        "spotify",
+        "itunes",
+        ".m4a",
+        ".mp3",
+        ".wav",
+        "media player",
+        "apple music"
+      ],
+      "patterns": [],
+      "color": "#22c55e"
+    },
+    {
+      "category": "AI Text",
+      "keywords": [
+        "chatgpt",
+        "claude",
+        "gemini",
+        "midjourney",
+        "aistudio",
+        "perplexity"
+      ],
+      "patterns": [],
+      "color": "#8b5cf6"
+    },
+    {
+      "category": "Google Drive",
+      "keywords": [
+        "google drive"
+      ],
+      "patterns": [
+        "\\bdrive\\b"
+      ],
+      "color": "#4ade80"
+    },
+    {
+      "category": "Spreadsheets",
+      "keywords": [
+        ".csv",
+        ".xls",
+        ".xlsx",
+        "sheets"
+      ],
+      "patterns": [
+        "\\bsheets\\b"
+      ],
+      "color": "#16a34a"
+    },
+    {
+      "category": "Text Docs",
+      "keywords": [
+        ".txt",
+        "- notepad",
+        ".docx",
+        ".doc",
+        ".rtf"
+      ],
+      "patterns": [],
+      "color": "#a1a1aa"
+    },
+    {
+      "category": "Website",
+      "keywords": [
+        "lyon graulty -"
+      ],
+      "patterns": [],
+      "color": "#0ea5e9"
+    },
+    {
+      "category": "YouTube",
+      "keywords": [
+        "youtube"
+      ],
+      "patterns": [],
+      "color": "#ef4444"
+    },
+    {
+      "category": "Games",
+      "keywords": [
+        "tiny glade",
+        "call of duty",
+        "red dead redemption 2",
+        "skyrim",
+        "portal",
+        "steam",
+        "battle.net",
+        "cyberpunk 2077",
+        "redlauncher",
+        "portal 2"
+      ],
+      "patterns": [],
+      "color": "#7c3aed"
+    },
+    {
+      "category": "SAVE YOUR FILES!",
+      "keywords": [
+        "untitled"
+      ],
+      "patterns": [],
+      "color": "#fca5a5"
+    },
+    {
+      "category": "File Explorer",
+      "keywords": [
+        "file explorer",
+        "- everything",
+        "disk management",
+        "windirstat",
+        "bulk rename utility",
+        "native access",
+        "selective sync",
+        "creative cloud desktop",
+        "browse for folder",
+        "load file",
+        "% complete"
+      ],
+      "patterns": [
+        "^[A-Z]:\\\\",
+        "\\bsave\\b",
+        "\\bopen\\b",
+        "\\bimport\\b",
+        "\\bpreferences\\b",
+        "\\bsettings\\b"
+      ],
+      "color": "#64748b"
+    },
+    {
+      "category": "Web",
+      "keywords": [
+        "- google chrome",
+        "arc",
+        "firefox",
+        "msedge",
+        "- microsoft edge",
+        ".html"
+      ],
+      "patterns": [
+        "\\.(com|org|net|io|dev|app)\\b"
+      ],
+      "color": "#0284c7"
+    },
+    {
+      "category": "Rive",
+      "process_names": [
+        "rive.exe",
+        "Rive.exe"
+      ],
+      "keywords": [],
+      "patterns": [
+        "(?i)\\bRive\\b"
+      ],
+      "color": "#e879f9"
+    }
+  ]
+}

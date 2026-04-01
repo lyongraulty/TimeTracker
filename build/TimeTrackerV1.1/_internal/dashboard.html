@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Time Tracker</title>
+<style>
+:root {
+  --bg:#0d1117; --surface:#161b22; --surface2:#21262d; --border:#30363d;
+  --text:#e6edf3; --muted:#7d8590; --accent:#388bfd; --green:#3fb950;
+  --orange:#d29922; --red:#f85149; --purple:#bc8cff; --radius:8px; --sw:170px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;}
+.app{display:flex;height:100vh;overflow:hidden;}
+/* Sidebar */
+.sidebar{width:var(--sw);flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 0;}
+.sidebar-brand{padding:0 16px 20px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:9px;color:var(--text);letter-spacing:-.2px;}
+.brand-logo{font-size:18px;line-height:1;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;color:var(--muted);font-size:13px;font-weight:500;border-left:2px solid transparent;transition:all .15s;user-select:none;}
+.nav-item:hover{color:var(--text);background:var(--surface2);}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(56,139,253,.08);}
+.nav-icon{font-size:15px;width:20px;text-align:center;}
+.sidebar-footer{margin-top:auto;padding:16px;}
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;}
+/* Top bar */
+.top-bar{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;padding:8px 20px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0;overflow-x:auto;}
+.filter-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;flex-shrink:0;}
+.pill-group{display:flex;gap:4px;flex-wrap:nowrap;}
+.pill{padding:4px 10px;border-radius:20px;cursor:pointer;font-size:12px;font-weight:500;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all .15s;white-space:nowrap;flex-shrink:0;}
+.pill:hover{color:var(--text);border-color:var(--text);}
+.pill.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.pill.sm{padding:3px 8px;font-size:11px;}
+.filter-sep{width:1px;height:20px;background:var(--border);flex-shrink:0;}
+.date-inputs{display:flex;gap:6px;align-items:center;flex-shrink:0;}
+.date-inputs input{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:4px;font-size:12px;outline:none;}
+.date-inputs input:focus{border-color:var(--accent);}
+/* Tracking indicator */
+.track-indicator{display:flex;align-items:center;gap:8px;margin-left:auto;flex-shrink:0;}
+.track-dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;}
+.track-dot.paused{background:var(--orange);animation:none!important;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.track-dot.active{animation:blink 2s ease-in-out infinite;}
+.track-label{font-size:11px;color:var(--muted);white-space:nowrap;}
+/* Toggle switch */
+.toggle{position:relative;display:inline-flex;width:34px;height:18px;flex-shrink:0;cursor:pointer;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-track{position:absolute;inset:0;border-radius:9px;background:var(--surface2);border:1px solid var(--border);transition:background .2s,border-color .2s;}
+.toggle input:checked+.toggle-track{background:var(--green);border-color:var(--green);}
+.toggle-thumb{position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .2s;pointer-events:none;}
+.toggle input:checked~.toggle-thumb{transform:translateX(16px);}
+/* Content */
+.content{flex:1;overflow-y:auto;padding:16px 20px;min-height:0;}
+.view{display:none;}.view.active{display:block;}
+/* Stat cards */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
+.stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+.stat-value{font-size:24px;font-weight:700;letter-spacing:-.5px;line-height:1;}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:3px;}
+.sa{color:var(--accent);}.sg{color:var(--green);}.so{color:var(--orange);}.sp{color:var(--purple);}
+/* Chart cards */
+.chart-row{display:grid;gap:14px;margin-bottom:14px;}
+.c2{grid-template-columns:1fr 1fr;}
+.c12{grid-template-columns:1fr 2fr;}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
+.chart-title{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;}
+canvas{max-width:100%;}
+.ch-wrap{position:relative;}
+.ch-wrap canvas{position:absolute;inset:0;}
+/* Snapshot nav */
+.snap-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.snap-label{font-size:13px;font-weight:600;color:var(--muted);}
+.snap-pills{display:flex;gap:6px;}
+/* Heatmap */
+.heatmap-container{overflow-x:auto;padding-bottom:8px;}
+.heatmap-grid{display:flex;gap:3px;}
+.heatmap-col{display:flex;flex-direction:column;gap:3px;}
+.hm-month-row{display:flex;gap:3px;margin-bottom:4px;height:14px;}
+.hm-month-lbl{font-size:9px;color:var(--muted);width:11px;overflow:visible;white-space:nowrap;flex-shrink:0;}
+.hm-cell{width:11px;height:11px;border-radius:2px;cursor:pointer;flex-shrink:0;}
+.hm-cell:hover{outline:1px solid var(--text);}
+.hm-day-labels{display:flex;flex-direction:column;gap:3px;margin-right:4px;padding-top:18px;}
+.hm-day-lbl{font-size:9px;color:var(--muted);height:11px;display:flex;align-items:center;}
+.hm-legend{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:var(--muted);}
+.legend-scale{display:flex;gap:2px;}
+.legend-cell{width:11px;height:11px;border-radius:2px;}
+/* Custom scrollbar */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--muted);}
+/* Heatmap nav (persistent) */
+.hm-nav{flex-shrink:0;padding:10px 20px 8px;border-bottom:1px solid var(--border);background:var(--surface);}
+#hm-grid{cursor:crosshair;user-select:none;}
+.hm-cell.in-sel{background:rgba(56,139,253,.28)!important;outline:1px solid rgba(56,139,253,.7);outline-offset:-1px;}
+.hm-cell.in-sel:hover{outline:1px solid var(--accent);}
+/* Tooltip */
+#tooltip{position:fixed;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;pointer-events:none;z-index:9999;opacity:0;transition:opacity .1s;max-width:230px;}
+#tooltip.vis{opacity:1;}
+#tooltip strong{display:block;margin-bottom:4px;font-size:13px;}
+.tt-row{display:flex;justify-content:space-between;gap:12px;color:var(--muted);padding:1px 0;}
+.tt-row span:last-child{color:var(--text);font-weight:500;}
+/* Cat legend */
+.cat-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.cat-pill{display:flex;align-items:center;gap:5px;padding:3px 8px;border-radius:20px;cursor:pointer;font-size:11px;border:1px solid transparent;transition:opacity .15s;user-select:none;}
+.cat-pill:hover{border-color:var(--border);}
+.cat-pill.dim{opacity:.3;}
+.cat-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+/* Bar list */
+.bar-list{display:flex;flex-direction:column;gap:8px;}
+.bar-item{display:flex;align-items:center;gap:10px;}
+.bar-name{width:140px;flex-shrink:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.bar-track{flex:1;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;}
+.bar-val{width:52px;text-align:right;font-size:11px;color:var(--muted);flex-shrink:0;}
+/* Insight stats (4-wide) */
+.ins-stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+.ins-stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
+.ins-icon{font-size:20px;margin-bottom:6px;}
+.ins-title{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;}
+.ins-val{font-size:22px;font-weight:700;}
+.ins-sub{font-size:11px;color:var(--muted);margin-top:3px;}
+/* Computer cards */
+.comp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+.comp-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
+.comp-name{font-weight:600;margin-bottom:8px;font-size:13px;display:flex;align-items:center;gap:6px;}
+.comp-stat{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:2px 0;}
+.comp-stat span:last-child{color:var(--text);}
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.sec-title{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+/* Inline cat pills (top of chart areas) */
+.inline-cats{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;}
+/* Prefs + Rules modals */
+#prefs-overlay,#rules-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:1000;overflow-y:auto;display:none;}
+.prefs-panel{max-width:500px;margin:50px auto 80px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+/* Rules editor */
+#rules-overlay .prefs-panel{max-width:680px;}
+.rule-card{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-bottom:8px;}
+.rule-hdr{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.rule-name{background:none;border:none;color:var(--text);font-weight:600;font-size:13px;flex:1;padding:0;}
+.rule-name:focus{outline:1px solid var(--accent);border-radius:3px;}
+.rule-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 2px;line-height:1;}
+.rule-del:hover{color:var(--red,#f85149);}
+.kw-wrap{display:flex;flex-wrap:wrap;gap:5px;align-items:center;}
+.kw-chip{display:inline-flex;align-items:center;gap:3px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:2px 8px;font-size:11px;color:var(--text);}
+.kw-chip button{background:none;border:none;color:var(--muted);cursor:pointer;padding:0;font-size:13px;line-height:1;}
+.kw-chip button:hover{color:var(--text);}
+.kw-add{display:inline-flex;align-items:center;gap:3px;background:none;border:1px dashed var(--border);border-radius:10px;padding:2px 8px;font-size:11px;color:var(--muted);cursor:pointer;}
+.kw-add:hover{border-color:var(--accent);color:var(--accent);}
+.rules-test{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 10px;margin-bottom:14px;}
+.rules-test input{background:none;border:none;color:var(--text);font-size:12px;flex:1;outline:none;}
+.rules-test-result{font-size:11px;font-weight:600;white-space:nowrap;}
+.prefs-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.prefs-hdr-title{font-size:14px;font-weight:700;}
+.prefs-close{cursor:pointer;color:var(--muted);font-size:20px;line-height:1;padding:2px 6px;}
+.prefs-close:hover{color:var(--text);}
+.prefs-sub{font-size:11px;color:var(--muted);margin-bottom:14px;line-height:1.5;}
+.prefs-list{display:flex;flex-direction:column;max-height:420px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;}
+.prefs-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);}
+.prefs-row:last-child{border-bottom:none;}
+.prefs-row:hover{background:var(--surface2);}
+.prefs-color{width:22px;height:22px;border:none;background:none;padding:0;cursor:pointer;border-radius:4px;flex-shrink:0;}
+.prefs-name{flex:1;font-size:12px;}
+.prefs-focus-lbl{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);cursor:pointer;white-space:nowrap;user-select:none;}
+.prefs-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;}
+</style>
+</head>
+<body>
+<div id="tooltip"><strong id="tt-title"></strong><div id="tt-body"></div></div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-brand"><span class="brand-logo">⏱</span>Time Tracker</div>
+    <nav>
+      <div class="nav-item active" data-view="snapshot"><span class="nav-icon">◑</span> Snapshot</div>
+      <div class="nav-item" data-view="history"><span class="nav-icon">◆</span> History</div>
+      <div class="nav-item" data-view="insights"><span class="nav-icon">◇</span> Insights</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" id="prefs-btn"><span class="nav-icon">⚙</span> Preferences</div>
+    </div>
+  </aside>
+  <div class="main">
+
+    <!-- Top bar: range + computer + tracking toggle -->
+    <div class="top-bar">
+      <span class="filter-label">Range</span>
+      <div class="pill-group" id="range-pills">
+        <span class="pill active" data-range="day">Day</span>
+        <span class="pill" data-range="week">Week</span>
+        <span class="pill" data-range="month">Month</span>
+        <span class="pill" data-range="3month">3 Month</span>
+        <span class="pill" data-range="6month">6 Month</span>
+        <span class="pill" data-range="year">1 Year</span>
+      </div>
+      <!-- Unified period nav (day / week / month) -->
+      <div id="top-nav" style="display:none;align-items:center;gap:5px;flex-shrink:0">
+        <span class="pill sm" id="nav-prev">← Prev</span>
+        <span id="nav-period-label" style="font-size:12px;color:var(--muted);white-space:nowrap;min-width:96px;text-align:center;letter-spacing:-.2px"></span>
+        <span class="pill sm" id="nav-next">Next →</span>
+      </div>
+      <div class="filter-sep"></div>
+      <span class="filter-label">Computer</span>
+      <div class="pill-group" id="computer-pills"><span class="pill active" data-computer="all">All</span></div>
+      <!-- Tracking indicator -->
+      <div class="track-indicator">
+        <span class="track-dot active" id="track-dot"></span>
+        <span class="track-label" id="track-label">Tracking</span>
+        <label class="toggle" title="Pause / Resume tracking">
+          <input type="checkbox" id="track-toggle" checked>
+          <span class="toggle-track"></span>
+          <span class="toggle-thumb"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Persistent heatmap navigation -->
+    <div class="hm-nav">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Activity</span>
+          <div class="inline-cats" id="hm-cat-pills" style="margin-bottom:0;flex-wrap:nowrap;gap:3px"></div>
+        </div>
+        <span id="hm-date-label" style="font-size:11px;color:var(--muted)"></span>
+      </div>
+      <div style="display:flex">
+        <div class="hm-day-labels">
+          <div class="hm-day-lbl">Mon</div><div class="hm-day-lbl">Tue</div><div class="hm-day-lbl">Wed</div>
+          <div class="hm-day-lbl">Thu</div><div class="hm-day-lbl">Fri</div><div class="hm-day-lbl">Sat</div>
+          <div class="hm-day-lbl">Sun</div>
+        </div>
+        <div style="flex:1;min-width:0;overflow-x:auto">
+          <div class="hm-month-row" id="hm-months"></div>
+          <div class="heatmap-grid" id="hm-grid"></div>
+        </div>
+      </div>
+      <div class="hm-legend" style="margin-top:4px">
+        <span>Less</span><div class="legend-scale" id="hm-scale"></div><span>More</span>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- SNAPSHOT (day or week view, switches based on range) -->
+      <div class="view active" id="view-snapshot">
+        <!-- Day sub-view -->
+        <div id="snap-day">
+          <div class="stat-grid" id="snap-stats"></div>
+          <div class="chart-row c2">
+            <div class="chart-card">
+              <div class="chart-title">Category breakdown</div>
+              <div class="ch-wrap" style="height:220px"><canvas id="snap-donut"></canvas></div>
+              <div class="cat-legend" id="snap-legend"></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-title">Activity by hour</div>
+              <div class="ch-wrap" style="height:220px"><canvas id="snap-hours"></canvas></div>
+            </div>
+          </div>
+          <div id="snap-computers" style="display:none;margin-top:4px">
+            <div class="sec-hdr"><span class="sec-title">Computers</span></div>
+            <div class="comp-grid" id="snap-comp-cards"></div>
+          </div>
+        </div>
+        <!-- Week sub-view -->
+        <div id="snap-week" style="display:none">
+          <div class="chart-card" style="margin-bottom:14px">
+            <div class="sec-hdr">
+              <div class="chart-title">Daily activity</div>
+              <span style="font-size:11px;color:var(--muted)" id="week-range-label"></span>
+            </div>
+            <div class="inline-cats" id="week-cat-pills"></div>
+            <div class="ch-wrap" style="height:200px"><canvas id="week-bars"></canvas></div>
+          </div>
+          <div class="chart-row c2">
+            <div class="chart-card"><div class="chart-title">Category totals</div><div class="bar-list" id="week-cat-bars"></div></div>
+            <div class="chart-card"><div class="chart-title">By computer</div><div class="bar-list" id="week-comp-bars"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="view" id="view-history">
+        <div class="chart-card">
+          <div class="sec-hdr">
+            <div class="chart-title" id="trends-title">Trends</div>
+            <div class="cat-legend" id="trend-legend"></div>
+          </div>
+          <div class="ch-wrap" style="height:300px"><canvas id="trends-line"></canvas></div>
+        </div>
+      </div>
+
+      <!-- INSIGHTS -->
+      <div class="view" id="view-insights">
+        <div class="ins-stat-row" id="insight-cards"></div>
+        <div class="chart-row c2" style="margin-bottom:14px">
+          <div class="chart-card"><div class="chart-title" id="ins-hour-title">Activity by hour</div><canvas id="ins-hours" height="150"></canvas></div>
+          <div class="chart-card"><div class="chart-title">Avg hours by day of week</div><canvas id="ins-dow" height="150"></canvas></div>
+        </div>
+        <div class="chart-card" style="margin-bottom:14px">
+          <div class="chart-title" id="ins-cat-title">Top categories</div>
+          <div class="bar-list" id="ins-top-cats" style="margin-top:4px"></div>
+        </div>
+        <div id="ins-computers">
+          <div class="sec-hdr"><span class="sec-title">By computer</span></div>
+          <div class="comp-grid" id="ins-comp-cards"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<!-- Prefs modal -->
+<div id="prefs-overlay">
+  <div class="prefs-panel">
+    <div class="prefs-hdr">
+      <span class="prefs-hdr-title">Category Preferences</span>
+      <span class="prefs-close" id="prefs-close-btn">✕</span>
+    </div>
+    <div class="prefs-sub">Click a color swatch to change it · Check <strong>Focus</strong> to count the category toward "Focus Time"</div>
+    <div class="prefs-list" id="prefs-list"></div>
+    <div class="prefs-footer">
+      <span class="pill" id="rules-link-btn" style="color:var(--muted)">⚙ Category Rules</span>
+      <span style="flex:1"></span>
+      <span class="pill" id="prefs-cancel-btn">Cancel</span>
+      <span class="pill active" id="prefs-save-btn">Save Changes</span>
+    </div>
+  </div>
+</div>
+<!-- Rules modal -->
+<div id="rules-overlay">
+  <div class="prefs-panel">
+    <div class="prefs-hdr">
+      <span class="prefs-hdr-title">Category Rules</span>
+      <span class="prefs-close" id="rules-close-btn">✕</span>
+    </div>
+    <div class="prefs-sub">Keyword rules for automatic window title categorization. Changes take effect immediately without restarting.</div>
+    <div class="rules-test">
+      <span style="font-size:11px;color:var(--muted);white-space:nowrap;flex-shrink:0">Test title:</span>
+      <input type="text" id="rules-test-input" placeholder="Paste a window title to test…">
+      <span class="rules-test-result" id="rules-test-result"></span>
+    </div>
+    <div id="rules-list" style="max-height:55vh;overflow-y:auto;padding-right:2px"></div>
+    <div class="prefs-footer" style="flex-wrap:wrap;gap:8px">
+      <button class="kw-add" id="rules-add-btn" style="border-radius:6px;padding:5px 12px;font-size:12px">+ Add category</button>
+      <span style="flex:1"></span>
+      <span class="pill" id="rules-cancel-btn">Cancel</span>
+      <span class="pill active" id="rules-save-btn">Save Rules</span>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ── State ────────────────────────────────────────────────────────────────── //
+const S={
+  view:'snapshot',
+  rangeType:'day',   // 'day'|'week'|'month'|'3month'|'6month'|'year'
+  dateStart:null,
+  dateEnd:null,
+  computer:'all',
+  solo:'all',
+};
+
+// ── Color helpers ─────────────────────────────────────────────────────────── //
+const PALETTE=['#388bfd','#3fb950','#d29922','#f85149','#bc8cff','#58a6ff','#56d364','#e3b341','#ff7b72','#a371f7','#1f6feb','#2ea043','#9e6a03','#da3633','#8957e5','#0969da','#1a7f37','#633c01','#b91c1c','#6e40c9'];
+const CMAP={};let CIDX=0;
+function gc(c){if(!CMAP[c])CMAP[c]=PALETTE[CIDX++%PALETTE.length];return CMAP[c];}
+function ha(hex,a){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return `rgba(${r},${g},${b},${a})`;}
+const HMC=['#161b22','#0e4429','#006d32','#26a641','#39d353'];
+function hmc(v,m){if(!v||!m)return HMC[0];const t=Math.min(v/m,1);return t<.25?HMC[1]:t<.5?HMC[2]:t<.75?HMC[3]:HMC[4];}
+
+// ── Formatters ────────────────────────────────────────────────────────────── //
+function fs(s){if(!s)return'0m';const h=Math.floor(s/3600),m=Math.floor((s%3600)/60);return h>0?`${h}h ${m}m`:`${m}m`;}
+function fh(s){return(s/3600).toFixed(1)+'h';}
+function f12(n){n=parseInt(n);if(n===0)return'12 AM';if(n<12)return n+' AM';if(n===12)return'12 PM';return(n-12)+' PM';}
+function fdl(iso){return new Date(iso+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
+function fds(iso){return new Date(iso+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});}
+function fp(f){return Math.round(f*100)+'%';}
+function tiso(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function addD(iso,n){const d=new Date(iso+'T00:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
+function monOf(iso){const d=new Date(iso+'T00:00:00'),dy=d.getDay();d.setDate(d.getDate()+(dy===0?-6:1-dy));return d.toISOString().slice(0,10);}
+function daysDiff(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000);}
+
+// ── Date range resolver ───────────────────────────────────────────────────── //
+function getDates(){return{start:S.dateStart,end:S.dateEnd,unit:S.rangeType,label:navLabel()};}
+
+// ── Range snapping ────────────────────────────────────────────────────────── //
+function snapToRange(rt){
+  const today=tiso();S.rangeType=rt;
+  if(rt==='day'){S.dateStart=S.dateEnd=today;}
+  else if(rt==='week'){const s=monOf(today);S.dateStart=s;S.dateEnd=addD(s,6);}
+  else if(rt==='month'){S.dateStart=monStart(today);S.dateEnd=today;}
+  else if(rt==='3month'){S.dateStart=monStart(addMon(today,-2));S.dateEnd=today;}
+  else if(rt==='6month'){S.dateStart=monStart(addMon(today,-5));S.dateEnd=today;}
+  else if(rt==='year'){S.dateStart=monStart(addMon(today,-11));S.dateEnd=today;}
+}
+function inferRangeType(){
+  if(!S.dateStart||!S.dateEnd)return;
+  const d=daysDiff(S.dateStart,S.dateEnd);
+  if(d===0)S.rangeType='day';
+  else if(d<=13)S.rangeType='week';
+  else if(d<=45)S.rangeType='month';
+  else if(d<=100)S.rangeType='3month';
+  else if(d<=200)S.rangeType='6month';
+  else S.rangeType='year';
+}
+
+// ── API helpers ───────────────────────────────────────────────────────────── //
+async function api(path,params={}){
+  const q=new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([,v])=>v!=null))).toString();
+  const r=await fetch(path+(q?'?'+q:''));if(!r.ok)throw new Error(await r.text());return r.json();
+}
+const fst=()=>api('/api/status');
+const fcp=()=>api('/api/computers');
+const fday=(date)=>api('/api/today',{computer:S.computer,date});
+const fw=(s,e)=>api('/api/week',{computer:S.computer,start:s,end:e});
+const fh2=()=>{const {start,end}=getDates();return api('/api/history',{computer:S.computer,start,end,category:S.solo!=='all'?S.solo:undefined});};
+const ftr=()=>{
+  const {start,end}=getDates();
+  return api('/api/trends',{computer:S.computer,start:start||undefined,end:end||undefined});
+};
+const fi=()=>{const {start,end}=getDates();return api('/api/insights',{computer:S.computer,start,end});};
+
+// ── Chart management ──────────────────────────────────────────────────────── //
+Chart.defaults.color='#7d8590';
+Chart.defaults.font.family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+Chart.defaults.font.size=11;Chart.defaults.animation=false;
+const CH={};
+function dc(id){if(CH[id]){CH[id].destroy();delete CH[id];}}
+function asl(cats){return S.solo==='all'?cats:cats.includes(S.solo)?[S.solo]:[];}
+
+// ── Tooltip ────────────────────────────────────────────────────────────────── //
+const ttE=document.getElementById('tooltip'),ttT=document.getElementById('tt-title'),ttB=document.getElementById('tt-body');
+function st(e,title,rows){ttT.textContent=title;ttB.innerHTML=rows.map(([k,v])=>`<div class="tt-row"><span>${k}</span><span>${v}</span></div>`).join('');ttE.classList.add('vis');mt(e);}
+function mt(e){
+  const th=ttE.offsetHeight||120;
+  const tw=ttE.offsetWidth||240;
+  const top=Math.min(Math.max(e.clientY-th/2,8),window.innerHeight-th-8);
+  const rightEdge=e.clientX+14+tw;
+  const left=rightEdge>window.innerWidth-8?Math.max(e.clientX-tw-14,8):e.clientX+14;
+  ttE.style.left=left+'px';
+  ttE.style.top=top+'px';
+}
+function ht(){ttE.classList.remove('vis');}
+
+// ── Category legend builder ────────────────────────────────────────────────── //
+function rcl(el,cats,cb){
+  el.innerHTML='';
+  cats.forEach(cat=>{
+    const p=document.createElement('div');
+    p.className='cat-pill'+(S.solo!=='all'&&S.solo!==cat?' dim':'');
+    p.style.background=ha(gc(cat),.12);
+    p.innerHTML=`<span class="cat-dot" style="background:${gc(cat)}"></span>${cat}`;
+    p.addEventListener('click',()=>{S.solo=(S.solo===cat)?'all':cat;cb();});
+    el.appendChild(p);
+  });
+}
+
+// ── Inline category pills (top 8 + search bar) ───────────────────────────── //
+function buildInlineCats(containerId, allCats, cb){
+  const el=document.getElementById(containerId);
+  if(!el)return;
+  el.innerHTML='';
+
+  // "All" pill
+  const all=document.createElement('span');
+  all.className='pill sm'+(S.solo==='all'?' active':'');
+  all.textContent='All';
+  all.addEventListener('click',()=>{S.solo='all';buildInlineCats(containerId,allCats,cb);cb();});
+  el.appendChild(all);
+
+  // Top 8 named cat pills
+  const top8=allCats.slice(0,8);
+  top8.forEach(cat=>{
+    const p=document.createElement('span');
+    p.className='pill sm'+(S.solo===cat?' active':'');
+    if(S.solo===cat){p.style.background=gc(cat);p.style.color='#fff';p.style.borderColor=gc(cat);}
+    p.textContent=cat;
+    p.addEventListener('click',()=>{S.solo=(S.solo===cat)?'all':cat;buildInlineCats(containerId,allCats,cb);cb();});
+    el.appendChild(p);
+  });
+
+  // Search input + live result pill
+  const wrap=document.createElement('div');
+  wrap.style.cssText='display:flex;align-items:center;gap:4px;flex-shrink:0;';
+
+  const inp=document.createElement('input');
+  inp.type='text';inp.placeholder='Search…';
+  inp.style.cssText='background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:3px 8px;border-radius:20px;font-size:11px;outline:none;width:72px;transition:border-color .15s;';
+  inp.addEventListener('focus',()=>inp.style.borderColor='var(--accent)');
+  inp.addEventListener('blur',()=>inp.style.borderColor='var(--border)');
+
+  // Pre-fill if current solo is not in top 8 (it came from search)
+  if(S.solo!=='all'&&!top8.includes(S.solo)&&allCats.includes(S.solo)) inp.value=S.solo;
+
+  const res=document.createElement('span');
+  res.className='pill sm';res.style.display='none';
+
+  function showResult(cat){
+    if(!cat){res.style.display='none';return;}
+    res.style.display='';res.textContent=cat;
+    const active=S.solo===cat;
+    res.style.background=active?gc(cat):'';res.style.color=active?'#fff':'';
+    res.style.borderColor=active?gc(cat):'';
+    res.onclick=()=>{S.solo=(S.solo===cat)?'all':cat;buildInlineCats(containerId,allCats,cb);cb();};
+  }
+
+  // Show pre-filled result on load if applicable
+  if(inp.value) showResult(allCats.find(c=>c===S.solo)||allCats.find(c=>c.toLowerCase().includes(inp.value.toLowerCase())));
+
+  inp.addEventListener('input',()=>{
+    const q=inp.value.toLowerCase().trim();
+    if(!q){res.style.display='none';return;}
+    showResult(allCats.find(c=>c.toLowerCase().includes(q))||null);
+  });
+
+  wrap.appendChild(inp);wrap.appendChild(res);
+  el.appendChild(wrap);
+}
+
+const FCATS=new Set(['Development','Coding','Design','Writing','Video Editing','3D / Animation','Motion Graphics','After Effects','Music Production','AI Text','AI Image','Research','Rive','Figma','Blender']);
+
+// ── Heatmap data loader ───────────────────────────────────────────────────── //
+async function loadHeatmapData(){
+  try{
+    const hd=await api('/api/history',{computer:S.computer,category:S.solo!=='all'?S.solo:undefined});
+    const allDayCats=[...new Set((hd.days||[]).flatMap(d=>Object.keys(d.by_category||{})))];
+    const sortedCats=allDayCats.sort((a,b)=>(hd.days||[]).reduce((s,d)=>s+(d.by_category[b]||0),0)-(hd.days||[]).reduce((s,d)=>s+(d.by_category[a]||0),0));
+    buildInlineCats('hm-cat-pills',sortedCats,()=>{loadHeatmapData();ldView();});
+    const lk={};let hmax=0;
+    (hd.days||[]).forEach(d=>{
+      const v=S.solo!=='all'?(d.by_category[S.solo]||0):d.total_seconds;
+      lk[d.date]={total:d.total_seconds,val:v,by_category:d.by_category};
+      if(v>hmax)hmax=v;
+    });
+    const minDate=hd.date_range?.min||addD(tiso(),-365);
+    const maxDate=hd.date_range?.max||tiso();
+    const lbl=document.getElementById('hm-date-label');
+    if(lbl)lbl.textContent=fdl(minDate)+' – '+fdl(maxDate);
+    bldHM(minDate,maxDate,lk,hmax);
+  }catch(e){console.error('loadHeatmapData:',e);}
+}
+
+// ── SNAPSHOT: Day view ────────────────────────────────────────────────────── //
+async function rSnapDay(){
+  const {start}=getDates();
+  const date=start||tiso();
+  const data=await fday(date);
+  const bc=data.by_category||{};
+  const cats=Object.keys(bc).sort((a,b)=>bc[b]-bc[a]);
+  const top8=cats.slice(0,8);
+  const vc=asl(cats);
+  const allT=Object.values(bc).reduce((a,b)=>a+b,0);
+  const top=cats[0]||'—';
+  document.getElementById('snap-stats').innerHTML=`
+    <div class="stat-card"><div class="stat-label">Total time</div><div class="stat-value sa">${fs(data.total_seconds)}</div><div class="stat-sub">${fdl(data.date)}</div></div>
+    <div class="stat-card"><div class="stat-label">Top category</div><div class="stat-value" style="font-size:17px;color:${gc(top)}">${top}</div><div class="stat-sub">${fs(bc[top]||0)}</div></div>
+    <div class="stat-card"><div class="stat-label">Categories</div><div class="stat-value sp">${cats.length}</div><div class="stat-sub">tracked</div></div>
+    <div class="stat-card"><div class="stat-label">Focus time</div><div class="stat-value sg">${fs(Object.entries(bc).filter(([c])=>FCATS.has(c)).reduce((s,[,v])=>s+v,0))}</div><div class="stat-sub">deep work</div></div>`;
+  dc('sd');CH['sd']=new Chart(document.getElementById('snap-donut'),{type:'doughnut',data:{labels:vc,datasets:[{data:vc.map(c=>Math.round((bc[c]||0)/60)),backgroundColor:vc.map(gc),borderWidth:0,hoverOffset:6}]},options:{maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${fs(bc[ctx.label]||0)}`}}}}});
+  rcl(document.getElementById('snap-legend'),cats,()=>rSnapDay());
+  dc('sh');
+  const bh=data.by_hour||{};
+  const sh=Array.from({length:17},(_,i)=>String(i+6).padStart(2,'0'));
+  const hc=vc.length?vc:cats;
+  CH['sh']=new Chart(document.getElementById('snap-hours'),{type:'bar',data:{labels:sh.map(f12),datasets:hc.map(cat=>({label:cat,data:sh.map(h=>parseFloat(((bh[h]?.[cat]||0)/3600).toFixed(2))),backgroundColor:gc(cat),stack:'s',borderWidth:0}))},options:{maintainAspectRatio:false,scales:{x:{stacked:true,grid:{color:'#21262d'}},y:{stacked:true,grid:{color:'#21262d'},ticks:{callback:v=>v+'h'}}},plugins:{legend:{display:false},tooltip:{callbacks:{title:ctx=>ctx[0].label,label:ctx=>` ${ctx.dataset.label}: ${fs(ctx.raw*3600)}`}}}}});
+  const comps=Object.entries(data.by_computer||{});
+  const cel=document.getElementById('snap-computers');
+  if(comps.length>1){cel.style.display='block';document.getElementById('snap-comp-cards').innerHTML=comps.map(([n,i])=>`<div class="comp-card"><div class="comp-name"><span style="width:8px;height:8px;border-radius:50%;background:${gc(n)};display:inline-block;flex-shrink:0"></span>${n}</div><div class="comp-stat"><span>Total</span><span>${fh(i.total_seconds)}</span></div><div class="comp-stat"><span>Top</span><span>${i.top_category}</span></div></div>`).join('');}else cel.style.display='none';
+}
+
+// ── SNAPSHOT: Week view ───────────────────────────────────────────────────── //
+async function rSnapWeek(){
+  const {start,end,label}=getDates();
+  const wStart=start||monOf(tiso());
+  const wEnd=end||addD(wStart,6);
+  const data=await fw(wStart,wEnd);
+  const days=data.days||[];
+  const s=new Date(wStart+'T00:00:00'),e=new Date(wEnd+'T00:00:00');
+  document.getElementById('week-range-label').textContent=`${s.toLocaleDateString('en-US',{month:'short',day:'numeric'})} – ${e.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}`;
+  const allC=[...new Set(days.flatMap(d=>Object.keys(d.by_category||{})))].sort((a,b)=>(data.total_by_category[b]||0)-(data.total_by_category[a]||0));
+  buildInlineCats('week-cat-pills',allC,()=>rSnapWeek());
+  const vc=asl(allC);
+  dc('wb');CH['wb']=new Chart(document.getElementById('week-bars'),{type:'bar',data:{labels:days.map(d=>{const dt=new Date(d.date+'T00:00:00');return d.day_short+', '+dt.toLocaleDateString('en-US',{month:'short',day:'numeric'});}),datasets:vc.map(cat=>({label:cat,data:days.map(d=>parseFloat(((d.by_category[cat]||0)/3600).toFixed(2))),backgroundColor:gc(cat),stack:'s',borderWidth:0}))},options:{maintainAspectRatio:false,scales:{x:{stacked:true,grid:{color:'#21262d'}},y:{stacked:true,grid:{color:'#21262d'},ticks:{callback:v=>v+'h'}}},plugins:{legend:{display:false},tooltip:{mode:'nearest',intersect:true,callbacks:{label:ctx=>` ${ctx.dataset.label}: ${fs(ctx.raw*3600)}`}}}}});
+  const tots=Object.entries(data.total_by_category||{}).sort((a,b)=>b[1]-a[1]).slice(0,10),mT=tots[0]?.[1]||1;
+  document.getElementById('week-cat-bars').innerHTML=tots.length?tots.map(([cat,secs])=>`<div class="bar-item"><div class="bar-name">${cat}</div><div class="bar-track"><div class="bar-fill" style="width:${secs/mT*100}%;background:${gc(cat)}"></div></div><div class="bar-val">${fh(secs)}</div></div>`).join(''):'<div style="color:var(--muted);font-size:12px">No data</div>';
+  const comps=Object.entries(data.by_computer||{}).sort((a,b)=>b[1].total_seconds-a[1].total_seconds),mC=comps[0]?.[1]?.total_seconds||1;
+  document.getElementById('week-comp-bars').innerHTML=comps.length>1?comps.map(([n,i])=>`<div class="bar-item"><div class="bar-name">${n}</div><div class="bar-track"><div class="bar-fill" style="width:${i.total_seconds/mC*100}%;background:${gc(n)}"></div></div><div class="bar-val">${fh(i.total_seconds)}</div></div>`).join(''):'<div style="color:var(--muted);font-size:12px">Single computer</div>';
+}
+
+// ── SNAPSHOT: dispatcher ──────────────────────────────────────────────────── //
+function rSnapshot(){
+  const days=daysDiff(S.dateStart||tiso(),S.dateEnd||tiso());
+  const isDay=days===0;const isWeek=days>0&&days<=13;
+  document.getElementById('snap-day').style.display=isDay?'block':'none';
+  document.getElementById('snap-week').style.display=isWeek?'block':'none';
+  if(isDay)return rSnapDay();
+  if(isWeek)return rSnapWeek();
+  setView('history');
+}
+
+// ── HISTORY ────────────────────────────────────────────────────────────────── //
+async function rHistory(){
+  dc('tl');
+  const td=await ftr();
+  const wks=td.weeks||[],ac=td.categories||[];
+  const ct={};ac.forEach(c=>{ct[c]=wks.reduce((s,w)=>s+(w.by_category[c]||0),0);});
+  const topC=[...ac].sort((a,b)=>ct[b]-ct[a]).slice(0,8);
+  const vc=asl(topC);
+  const nWeeks=wks.length;
+  document.getElementById('trends-title').textContent=`${nWeeks}-Week Trends`;
+  CH['tl']=new Chart(document.getElementById('trends-line'),{type:'line',data:{labels:wks.map(w=>w.label),datasets:vc.map(cat=>({label:cat,data:wks.map(w=>parseFloat(((w.by_category[cat]||0)/3600).toFixed(2))),borderColor:gc(cat),backgroundColor:ha(gc(cat),.08),tension:.35,pointRadius:3,pointHoverRadius:5,fill:false,borderWidth:2}))},options:{maintainAspectRatio:false,scales:{x:{grid:{color:'#21262d'}},y:{grid:{color:'#21262d'},ticks:{callback:v=>v+'h'}}},plugins:{legend:{display:false},tooltip:{enabled:false,mode:'index',intersect:false,external:function({chart,tooltip}){if(tooltip.opacity===0){ht();return;}const rect=chart.canvas.getBoundingClientRect();const x=rect.left+tooltip.caretX,y=rect.top+tooltip.caretY;const title=tooltip.title?.[0]||'';const rows=(tooltip.dataPoints||[]).filter(dp=>dp.raw>0).map(dp=>{const c=dp.dataset.label;return[`<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${gc(c)};margin-right:4px;vertical-align:middle"></span>${c}`,fs(dp.raw*3600)];});st({clientX:x,clientY:y},title,rows);}}}}});
+  document.getElementById('trends-line').addEventListener('mouseleave',ht);
+  rcl(document.getElementById('trend-legend'),topC,rHistory);
+}
+
+// ── Heatmap cell selection ────────────────────────────────────────────────── //
+const hmCellMap={};
+let hmDragging=false,hmDragAnchor=null;
+function updateHeatmapSel(){
+  const s=S.dateStart,e=S.dateEnd;
+  Object.entries(hmCellMap).forEach(([iso,cell])=>{
+    cell.classList.toggle('in-sel',!!(s&&e&&iso>=s&&iso<=e));
+  });
+}
+
+function bldHM(s0,e0,lk,mval){
+  const grid=document.getElementById('hm-grid'),months=document.getElementById('hm-months');
+  grid.innerHTML='';months.innerHTML='';
+  Object.keys(hmCellMap).forEach(k=>delete hmCellMap[k]);
+  const sd=new Date(s0+'T00:00:00'),dw=sd.getDay();
+  sd.setDate(sd.getDate()-(dw===0?6:dw-1));
+  const ed=new Date(e0+'T00:00:00'),d=new Date(sd);
+  let lastM=-1;
+  while(d<=ed){
+    const col=document.createElement('div');col.className='heatmap-col';
+    const ml=document.createElement('div');ml.className='hm-month-lbl';
+    let nm='';
+    for(let i=0;i<7;i++){const dd=new Date(d);dd.setDate(dd.getDate()+i);if(dd<=ed&&dd.getMonth()!==lastM){lastM=dd.getMonth();nm=dd.toLocaleDateString('en-US',{month:'short'});break;}}
+    ml.textContent=nm;months.appendChild(ml);
+    for(let i=0;i<7;i++){
+      const iso=d.toISOString().slice(0,10);
+      const cell=document.createElement('div');cell.className='hm-cell';
+      const info=lk[iso],fut=d>ed;
+      cell.style.background=fut?'transparent':(info?hmc(info.val,mval):HMC[0]);
+      if(fut)cell.style.opacity='0';
+      if(!fut){
+        cell.dataset.date=iso;
+        hmCellMap[iso]=cell;
+        cell.addEventListener('mousedown',e2=>{
+          e2.preventDefault();
+          hmDragging=true;hmDragAnchor=iso;
+          S.dateStart=iso;S.dateEnd=iso;
+          inferRangeType();updateHeatmapSel();updNavBar();
+        });
+        if(info){
+          const cats=Object.entries(info.by_category).sort((a,b)=>b[1]-a[1]);
+          cell.addEventListener('mouseenter',e2=>{
+            if(!hmDragging)st(e2,fdl(iso),[['Total',fs(info.total)],...cats.slice(0,5).map(([c,v])=>[`<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${gc(c)};margin-right:4px;vertical-align:middle;flex-shrink:0"></span>${c}`,fs(v)])]);
+          });
+          cell.addEventListener('mousemove',mt);
+          cell.addEventListener('mouseleave',ht);
+        }
+      }
+      col.appendChild(cell);d.setDate(d.getDate()+1);
+    }
+    grid.appendChild(col);
+  }
+  // Grid-level mouseover for drag (handles all cells including empty)
+  grid.addEventListener('mouseover',e2=>{
+    if(!hmDragging)return;
+    const cell=e2.target.closest('[data-date]');
+    if(!cell)return;
+    const iso=cell.dataset.date;
+    const a=hmDragAnchor,b=iso;
+    S.dateStart=a<=b?a:b;S.dateEnd=a<=b?b:a;
+    updateHeatmapSel();updNavBar();
+  });
+  document.getElementById('hm-scale').innerHTML=HMC.map(c=>`<div class="legend-cell" style="background:${c}"></div>`).join('');
+  updateHeatmapSel();
+}
+
+// ── Global mouseup handler for heatmap drag ───────────────────────────────── //
+document.addEventListener('mouseup',()=>{
+  if(hmDragging){
+    hmDragging=false;ht();
+    inferRangeType();updRangePills();
+    if(S.view==='snapshot'&&daysDiff(S.dateStart,S.dateEnd)>14){setView('history');return;}
+    ldView();
+  }
+});
+
+// ── INSIGHTS ───────────────────────────────────────────────────────────────── //
+async function rInsights(){
+  const data=await fi();
+  const ph=data.peak_hour??9;
+  const {label}=getDates();
+  const rangeLabel=label==='All Time'?'all-time':label.toLowerCase();
+  // 4 stat cards: Days tracked, Avg daily, Peak hour, Top category, Best day
+  document.getElementById('insight-cards').innerHTML=`
+    <div class="ins-stat"><div class="ins-icon">📅</div><div class="ins-title">Days tracked</div><div class="ins-val sa">${data.total_days}</div><div class="ins-sub">Avg ${data.avg_daily_hours}h / day</div></div>
+    <div class="ins-stat"><div class="ins-icon">⏰</div><div class="ins-title">Peak hour</div><div class="ins-val">${f12(ph)}</div><div class="ins-sub">most active time</div></div>
+    <div class="ins-stat"><div class="ins-icon">🏆</div><div class="ins-title">Top category</div><div class="ins-val" style="font-size:16px;color:${gc(data.top_category)}">${data.top_category||'—'}</div><div class="ins-sub">${rangeLabel} leader</div></div>
+    <div class="ins-stat"><div class="ins-icon">📆</div><div class="ins-title">Best day</div><div class="ins-val" style="font-size:18px">${data.most_productive_day||'—'}</div><div class="ins-sub">highest avg hours</div></div>`;
+  document.getElementById('ins-hour-title').textContent=`Activity by hour (${rangeLabel})`;
+  document.getElementById('ins-cat-title').textContent=`Top categories (${rangeLabel})`;
+  dc('ih');
+  const hd=data.hour_distribution||{},ah=Array.from({length:24},(_,i)=>i);
+  CH['ih']=new Chart(document.getElementById('ins-hours'),{type:'bar',data:{labels:ah.map(f12),datasets:[{data:ah.map(h=>parseFloat(((hd[h]||0)/3600).toFixed(2))),backgroundColor:ah.map(h=>h===ph?'#388bfd':'#21262d'),borderWidth:0,borderRadius:2}]},options:{scales:{x:{grid:{display:false},ticks:{maxRotation:45}},y:{grid:{color:'#21262d'},ticks:{callback:v=>v+'h'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>fs(ctx.raw*3600)}}}}});
+  dc('id');
+  const DOW=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],da=data.dow_averages||{};
+  CH['id']=new Chart(document.getElementById('ins-dow'),{type:'bar',data:{labels:DOW.map(d=>d.slice(0,3)),datasets:[{data:DOW.map(d=>da[d]||0),backgroundColor:DOW.map(d=>d===data.most_productive_day?'#3fb950':'#21262d'),borderWidth:0,borderRadius:3}]},options:{scales:{x:{grid:{display:false}},y:{grid:{color:'#21262d'},ticks:{callback:v=>v+'h'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.raw.toFixed(1)+'h avg'}}}}});
+  const tc=Object.entries(data.top_categories||{}).sort((a,b)=>b[1]-a[1]),mTC=tc[0]?.[1]||1;
+  document.getElementById('ins-top-cats').innerHTML=tc.map(([cat,s])=>`<div class="bar-item"><div class="bar-name">${cat}</div><div class="bar-track"><div class="bar-fill" style="width:${s/mTC*100}%;background:${gc(cat)}"></div></div><div class="bar-val">${fh(s)}</div></div>`).join('');
+  const ce=Object.entries(data.by_computer||{}).sort((a,b)=>b[1].total_seconds-a[1].total_seconds);
+  const cEl=document.getElementById('ins-computers');
+  if(ce.length>1){cEl.style.display='block';document.getElementById('ins-comp-cards').innerHTML=ce.map(([n,i])=>`<div class="comp-card"><div class="comp-name"><span style="width:8px;height:8px;border-radius:50%;background:${gc(n)};display:inline-block;flex-shrink:0"></span>${n}</div><div class="comp-stat"><span>Hours</span><span>${i.total_hours}h</span></div><div class="comp-stat"><span>Top cat</span><span>${i.top_category}</span></div></div>`).join('');}else cEl.style.display='none';
+}
+
+// ── View switching ────────────────────────────────────────────────────────── //
+function setView(v){
+  S.view=v;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view===v));
+  document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id==='view-'+v));
+  ldView();
+}
+function ldView(){
+  const fns={snapshot:rSnapshot,history:rHistory,insights:rInsights};
+  if(fns[S.view])fns[S.view]().catch(e=>console.error(e));
+}
+
+// ── Month helpers ─────────────────────────────────────────────────────────── //
+function addMon(iso,n){const d=new Date(iso+'T00:00:00');d.setMonth(d.getMonth()+n);return d.toISOString().slice(0,10);}
+function monStart(iso){const d=new Date(iso+'T00:00:00');return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`;}
+function monEnd(iso){const d=new Date(iso+'T00:00:00');const l=new Date(d.getFullYear(),d.getMonth()+1,0);return l.toISOString().slice(0,10);}
+
+// ── Top nav label ────────────────────────────────────────────────────────── //
+function navLabel(){
+  const s=S.dateStart,e=S.dateEnd,today=tiso();
+  if(!s)return '';
+  if(s===e){
+    if(s===today)return 'Today';
+    if(s===addD(today,-1))return 'Yesterday';
+    return fds(s);
+  }
+  if(S.rangeType==='week')return fds(s)+' – '+fds(e);
+  if(S.rangeType==='month'){const d=new Date(s+'T00:00:00');return d.toLocaleDateString('en-US',{month:'short',year:'numeric'});}
+  return fds(s)+' – '+fds(e);
+}
+function updNavBar(){
+  const nav=document.getElementById('top-nav');if(!nav)return;
+  nav.style.display='flex';
+  document.getElementById('nav-period-label').textContent=navLabel();
+  const today=tiso();
+  const atEnd=!S.dateEnd||S.dateEnd>=today;
+  const nx=document.getElementById('nav-next');
+  nx.style.opacity=atEnd?'0.35':'1';nx.style.pointerEvents=atEnd?'none':'auto';
+}
+
+// ── Unified period nav ────────────────────────────────────────────────────── //
+function navPrev(){
+  const rt=S.rangeType,today=tiso();
+  if(rt==='day'){
+    S.dateStart=S.dateEnd=addD(S.dateStart,-1);
+  }else if(rt==='week'){
+    S.dateStart=addD(S.dateStart,-7);S.dateEnd=addD(S.dateEnd,-7);
+  }else if(rt==='month'){
+    const m=addMon(S.dateStart,-1);S.dateStart=monStart(m);S.dateEnd=monEnd(m);
+  }else if(rt==='3month'){
+    const prevEnd=addMon(S.dateStart,-1);
+    S.dateEnd=monEnd(prevEnd);S.dateStart=monStart(addMon(prevEnd,-2));
+  }else if(rt==='6month'){
+    const prevEnd=addMon(S.dateStart,-1);
+    S.dateEnd=monEnd(prevEnd);S.dateStart=monStart(addMon(prevEnd,-5));
+  }else if(rt==='year'){
+    const prevEnd=addMon(S.dateStart,-1);
+    S.dateEnd=monEnd(prevEnd);S.dateStart=monStart(addMon(prevEnd,-11));
+  }
+  updateHeatmapSel();updRangePills();
+  if(S.view==='snapshot'&&daysDiff(S.dateStart,S.dateEnd)>14){setView('history');return;}
+  ldView();
+}
+function navNext(){
+  const rt=S.rangeType,today=tiso();
+  if(rt==='day'){
+    if(S.dateStart>=today)return;
+    S.dateStart=S.dateEnd=addD(S.dateStart,1);
+  }else if(rt==='week'){
+    const ns=addD(S.dateStart,7);if(ns>today)return;
+    S.dateStart=ns;S.dateEnd=addD(ns,6);
+  }else if(rt==='month'){
+    const ns=monStart(addMon(S.dateStart,1));if(ns>today)return;
+    S.dateStart=ns;const ne=monEnd(addMon(S.dateStart,0));
+    S.dateEnd=ne<=today?ne:today;
+  }else if(rt==='3month'){
+    const ns=monStart(addMon(S.dateEnd,1));if(ns>today)return;
+    S.dateStart=ns;const ne=monEnd(addMon(ns,2));S.dateEnd=ne<=today?ne:today;
+  }else if(rt==='6month'){
+    const ns=monStart(addMon(S.dateEnd,1));if(ns>today)return;
+    S.dateStart=ns;const ne=monEnd(addMon(ns,5));S.dateEnd=ne<=today?ne:today;
+  }else if(rt==='year'){
+    const ns=monStart(addMon(S.dateEnd,1));if(ns>today)return;
+    S.dateStart=ns;const ne=monEnd(addMon(ns,11));S.dateEnd=ne<=today?ne:today;
+  }
+  updateHeatmapSel();updRangePills();
+  if(S.view==='snapshot'&&daysDiff(S.dateStart,S.dateEnd)>14){setView('history');return;}
+  ldView();
+}
+document.getElementById('nav-prev').addEventListener('click',navPrev);
+document.getElementById('nav-next').addEventListener('click',navNext);
+
+// ── Range pills ───────────────────────────────────────────────────────────── //
+function updRangePills(){
+  document.querySelectorAll('#range-pills .pill').forEach(p=>{
+    p.classList.toggle('active',p.dataset.range===S.rangeType);
+  });
+  updNavBar();
+}
+document.getElementById('range-pills').addEventListener('click',e=>{
+  const p=e.target.closest('[data-range]');if(!p)return;
+  S.solo='all';
+  snapToRange(p.dataset.range);
+  updRangePills();
+  updateHeatmapSel();
+  if(S.view==='snapshot'&&daysDiff(S.dateStart,S.dateEnd)>14){setView('history');return;}
+  ldView();
+});
+
+// ── Computer pills ────────────────────────────────────────────────────────── //
+document.getElementById('computer-pills').addEventListener('click',e=>{
+  const p=e.target.closest('[data-computer]');if(!p)return;
+  document.querySelectorAll('#computer-pills .pill').forEach(x=>x.classList.remove('active'));
+  p.classList.add('active');S.computer=p.dataset.computer;ldView();
+});
+
+// ── Nav items ─────────────────────────────────────────────────────────────── //
+document.querySelectorAll('.nav-item').forEach(n=>n.addEventListener('click',()=>setView(n.dataset.view)));
+
+// ── Tracking toggle ───────────────────────────────────────────────────────── //
+document.getElementById('track-toggle').addEventListener('change',async function(){
+  try{
+    const res=await fetch('/api/toggle',{method:'POST'});
+    const d=await res.json();
+    updTrackUI(d.paused);
+  }catch(e){
+    // revert if error
+    this.checked=!this.checked;
+  }
+});
+function updTrackUI(paused){
+  const dot=document.getElementById('track-dot');
+  const lbl=document.getElementById('track-label');
+  const tog=document.getElementById('track-toggle');
+  dot.className='track-dot'+(paused?'':' active')+(paused?' paused':'');
+  lbl.textContent=paused?'Paused':'Tracking';
+  tog.checked=!paused;
+}
+
+// ── Status polling ────────────────────────────────────────────────────────── //
+async function updStatus(){
+  try{
+    const s=await fst();
+    updTrackUI(s.paused);
+  }catch{}
+}
+
+// ── Populate computers ─────────────────────────────────────────────────────── //
+async function popComputers(){
+  try{
+    const cs=await fcp();
+    const pg=document.getElementById('computer-pills');
+    pg.innerHTML='<span class="pill active" data-computer="all">All</span>';
+    cs.forEach(c=>{const p=document.createElement('span');p.className='pill';p.dataset.computer=c;p.textContent=c;pg.appendChild(p);});
+  }catch(e){console.error(e);}
+}
+
+// ── Populate category colors ──────────────────────────────────────────────── //
+async function popCategories(){
+  try{
+    const d=await api('/api/categories');
+    const cats=d.categories||[];const colors=d.colors||{};
+    cats.forEach(c=>{if(colors[c]&&!CMAP[c])CMAP[c]=colors[c];});
+  }catch(e){console.error(e);}
+}
+
+// ── Prefs ─────────────────────────────────────────────────────────────────── //
+// Working copy used only while the modal is open
+let _prefsWorkingColors={};
+let _prefsWorkingFocus=new Set();
+
+async function openPrefs(){
+  // Ensure all known categories are in CMAP
+  try{
+    const d=await api('/api/categories');
+    (d.categories||[]).forEach(c=>{gc(c);}); // gc() auto-assigns if missing
+  }catch{}
+  // Deep-copy current state into working copies
+  _prefsWorkingColors=Object.assign({},CMAP);
+  _prefsWorkingFocus=new Set(FCATS);
+  const cats=Object.keys(_prefsWorkingColors).filter(c=>c&&c!=='—').sort((a,b)=>a.localeCompare(b));
+  const list=document.getElementById('prefs-list');
+  list.innerHTML='';
+  cats.forEach(cat=>{
+    const row=document.createElement('div');
+    row.className='prefs-row';
+    // Color input
+    const colorIn=document.createElement('input');
+    colorIn.type='color';
+    colorIn.className='prefs-color';
+    colorIn.value=_prefsWorkingColors[cat]||'#888888';
+    colorIn.title='Click to change color';
+    colorIn.addEventListener('input',()=>{_prefsWorkingColors[cat]=colorIn.value;});
+    // Name
+    const nameEl=document.createElement('span');
+    nameEl.className='prefs-name';
+    nameEl.textContent=cat;
+    // Focus checkbox
+    const focusLbl=document.createElement('label');
+    focusLbl.className='prefs-focus-lbl';
+    const focusCb=document.createElement('input');
+    focusCb.type='checkbox';
+    focusCb.checked=_prefsWorkingFocus.has(cat);
+    focusCb.addEventListener('change',()=>{
+      if(focusCb.checked)_prefsWorkingFocus.add(cat);
+      else _prefsWorkingFocus.delete(cat);
+    });
+    focusLbl.appendChild(focusCb);
+    focusLbl.appendChild(document.createTextNode(' Focus'));
+    row.appendChild(colorIn);row.appendChild(nameEl);row.appendChild(focusLbl);
+    list.appendChild(row);
+  });
+  document.getElementById('prefs-overlay').style.display='block';
+}
+
+function closePrefs(){
+  document.getElementById('prefs-overlay').style.display='none';
+}
+
+async function savePrefs(){
+  // Apply working copies to live state
+  Object.assign(CMAP,_prefsWorkingColors);
+  FCATS.clear();_prefsWorkingFocus.forEach(c=>FCATS.add(c));
+  try{
+    await fetch('/api/prefs',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({colors:{...CMAP},focus_categories:[...FCATS]})});
+  }catch(e){console.warn('Could not save prefs:',e);}
+  closePrefs();
+  ldView(); // redraw with new colors / focus set
+}
+
+async function loadPrefs(){
+  try{
+    const p=await api('/api/prefs');
+    if(p.colors)Object.assign(CMAP,p.colors);
+    if(p.focus_categories&&p.focus_categories.length){
+      FCATS.clear();p.focus_categories.forEach(c=>FCATS.add(c));
+    }
+  }catch{}
+}
+
+document.getElementById('prefs-btn').addEventListener('click',openPrefs);
+document.getElementById('prefs-close-btn').addEventListener('click',closePrefs);
+document.getElementById('prefs-cancel-btn').addEventListener('click',closePrefs);
+document.getElementById('prefs-save-btn').addEventListener('click',savePrefs);
+// Close on overlay click outside panel
+document.getElementById('prefs-overlay').addEventListener('click',e=>{if(e.target===document.getElementById('prefs-overlay'))closePrefs();});
+
+// ── Category Rules Editor ─────────────────────────────────────────────────── //
+let _rulesData={rules:[]};
+
+async function openRules(){
+  closePrefs();
+  try{_rulesData=await api('/api/categories/rules');}catch{_rulesData={rules:[]};}
+  renderRules();
+  document.getElementById('rules-overlay').style.display='block';
+  const inp=document.getElementById('rules-test-input');
+  inp.value='';
+  document.getElementById('rules-test-result').textContent='';
+  // Attach test listener (replace to avoid duplication)
+  const newInp=inp.cloneNode(true);inp.parentNode.replaceChild(newInp,inp);
+  newInp.addEventListener('input',testRule);
+}
+
+function closeRules(){document.getElementById('rules-overlay').style.display='none';}
+
+function testRule(){
+  const title=(document.getElementById('rules-test-input').value||'').trim();
+  const resEl=document.getElementById('rules-test-result');
+  if(!title){resEl.textContent='';return;}
+  const tl=title.toLowerCase();
+  let matched='Uncategorized';
+  outer: for(const rule of (_rulesData.rules||[])){
+    for(const kw of (rule.keywords||[])){if(tl.includes(kw.toLowerCase())){matched=rule.category;break outer;}}
+    for(const pat of (rule.patterns||[])){try{if(new RegExp(pat,'i').test(title)){matched=rule.category;break outer;}}catch{}}
+  }
+  resEl.textContent='→ '+matched;
+  resEl.style.color=matched==='Uncategorized'?'var(--muted)':(CMAP[matched]||'var(--accent)');
+}
+
+function renderRules(){
+  const list=document.getElementById('rules-list');
+  list.innerHTML='';
+  (_rulesData.rules||[]).forEach((rule,i)=>{
+    const card=document.createElement('div');
+    card.className='rule-card';
+    const catSafe=(rule.category||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+    card.innerHTML=`
+      <div class="rule-hdr">
+        <input class="rule-name" type="text" value="${catSafe}" placeholder="Category name" data-ri="${i}">
+        <input type="color" class="prefs-color" value="${CMAP[rule.category]||rule.color||'#6b7280'}" data-ri="${i}" title="Color">
+        <button class="rule-del" data-ri="${i}" title="Delete">✕</button>
+      </div>
+      <div class="kw-wrap" id="kw-wrap-${i}"></div>`;
+    const kWrap=card.querySelector(`#kw-wrap-${i}`);
+    (rule.keywords||[]).forEach((kw,j)=>{
+      const chip=document.createElement('span');chip.className='kw-chip';
+      chip.innerHTML=`${kw}<button data-ri="${i}" data-ki="${j}" title="Remove">×</button>`;
+      chip.querySelector('button').addEventListener('click',()=>removeKeyword(i,j));
+      kWrap.appendChild(chip);
+    });
+    const addBtn=document.createElement('button');addBtn.className='kw-add';addBtn.textContent='+ keyword';
+    addBtn.addEventListener('click',()=>addKeyword(i));
+    kWrap.appendChild(addBtn);
+    card.querySelector('.rule-name').addEventListener('change',e=>{_rulesData.rules[i].category=e.target.value.trim();});
+    card.querySelector('.prefs-color').addEventListener('input',e=>{
+      _rulesData.rules[i].color=e.target.value;
+      if(_rulesData.rules[i].category)CMAP[_rulesData.rules[i].category]=e.target.value;
+    });
+    card.querySelector('.rule-del').addEventListener('click',()=>{_rulesData.rules.splice(i,1);renderRules();});
+    list.appendChild(card);
+  });
+}
+
+function addKeyword(i){
+  const kw=prompt('Enter keyword (case-insensitive):');
+  if(!kw||!kw.trim())return;
+  if(!_rulesData.rules[i].keywords)_rulesData.rules[i].keywords=[];
+  _rulesData.rules[i].keywords.push(kw.trim().toLowerCase());
+  renderRules();
+}
+
+function removeKeyword(i,j){_rulesData.rules[i].keywords.splice(j,1);renderRules();}
+
+function addCategory(){
+  const name=prompt('New category name:');
+  if(!name||!name.trim())return;
+  _rulesData.rules.push({category:name.trim(),keywords:[],patterns:[],color:'#6b7280'});
+  renderRules();
+  // Scroll to bottom so new card is visible
+  const list=document.getElementById('rules-list');
+  list.scrollTop=list.scrollHeight;
+}
+
+async function saveRules(){
+  // Flush any pending name/color edits from the DOM
+  document.querySelectorAll('#rules-list .rule-name').forEach(inp=>{
+    const i=parseInt(inp.dataset.ri);
+    if(!isNaN(i)&&_rulesData.rules[i])_rulesData.rules[i].category=inp.value.trim();
+  });
+  document.querySelectorAll('#rules-list .prefs-color').forEach(inp=>{
+    const i=parseInt(inp.dataset.ri);
+    if(!isNaN(i)&&_rulesData.rules[i]){
+      _rulesData.rules[i].color=inp.value;
+      if(_rulesData.rules[i].category)CMAP[_rulesData.rules[i].category]=inp.value;
+    }
+  });
+  try{
+    const res=await fetch('/api/categories/rules',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(_rulesData)});
+    const rd=await res.json();
+    await popCategories();
+    closeRules();
+    ldView();
+    if(rd.reclassifying) startReclassifyPoll();
+  }catch(e){alert('Error saving rules: '+e.message);}
+}
+
+// ── Reclassify toast ─────────────────────────────────────────────────────── //
+let _reclassifyToast=null,_reclassifyTimer=null;
+function startReclassifyPoll(){
+  if(_reclassifyToast)_reclassifyToast.remove();
+  const t=document.createElement('div');
+  t.style.cssText='position:fixed;bottom:20px;right:20px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--muted);z-index:9998;display:flex;align-items:center;gap:8px;';
+  t.innerHTML='<span style="animation:blink 1s infinite;display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--orange)"></span> Reclassifying history…';
+  document.body.appendChild(t);_reclassifyToast=t;
+  let attempts=0;
+  _reclassifyTimer=setInterval(async()=>{
+    attempts++;
+    try{
+      const s=await api('/api/reclassify/status');
+      if(!s.running){
+        clearInterval(_reclassifyTimer);
+        const ok=s.result&&s.result.startsWith('ok');
+        t.innerHTML=`<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${ok?'var(--green)':'var(--red)'}"></span> ${ok?'Reclassified: '+s.result.split(':')[1]:'Error — see console'}`;
+        t.style.color='var(--text)';
+        setTimeout(()=>{t.remove();_reclassifyToast=null;},4000);
+        // Reload data with updated summaries
+        loadHeatmapData();ldView();
+      }
+    }catch{}
+    if(attempts>120){clearInterval(_reclassifyTimer);t.remove();_reclassifyToast=null;}
+  },2000);
+}
+
+document.getElementById('rules-close-btn').addEventListener('click',closeRules);
+document.getElementById('rules-cancel-btn').addEventListener('click',closeRules);
+document.getElementById('rules-save-btn').addEventListener('click',saveRules);
+document.getElementById('rules-add-btn').addEventListener('click',addCategory);
+document.getElementById('rules-link-btn').addEventListener('click',openRules);
+document.getElementById('rules-overlay').addEventListener('click',e=>{if(e.target===document.getElementById('rules-overlay'))closeRules();});
+
+// ── Boot ──────────────────────────────────────────────────────────────────── //
+(async()=>{
+  await updStatus();
+  await Promise.all([popComputers(),popCategories(),loadPrefs()]);
+  snapToRange('day'); // initialize to today
+  updRangePills();
+  await loadHeatmapData();
+  ldView();
+  setInterval(()=>{
+    if(S.view==='snapshot'&&daysDiff(S.dateStart||tiso(),S.dateEnd||tiso())===0)rSnapDay().catch(console.error);
+    updStatus();
+    loadHeatmapData();
+  },30000);
+})();
+</script>
+</body>
+</html>
