@@ -1,1 +1,31 @@
-credentials.json
+# ── Sensitive / personal ─────────────────────────────────────────────────────
+credentials.json        # Google service account key — never commit
+config.json             # Contains personal paths (dropbox_path, etc.)
+prefs.json              # Local user preferences
+
+# ── Build output ──────────────────────────────────────────────────────────────
+build/
+dist/
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.eggs/
+
+# ── Environment ───────────────────────────────────────────────────────────────
+.env
+.venv/
+venv/
+env/
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Logs / temp ───────────────────────────────────────────────────────────────
+*.log
+*.tmp
